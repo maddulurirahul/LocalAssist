@@ -376,4 +376,5 @@ Latest verified result in this workspace: **`43 passed`**.
 
 LocalAssist demonstrates a practical local-first AI assistant workflow: document upload and extraction, local question answering with Ollama, structured/validated model outputs, and a reproducible multi-model benchmarking pipeline. The saved benchmark run (`run_20261215_143520`) provides concrete evidence of how the three configured models behaved on this machine across speed, memory, reliability, and heuristic quality metrics.
 #   L o c a l A s s i s t  
+ #   L o c a l A s s i s t  
  
