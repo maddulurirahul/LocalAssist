@@ -1,324 +1,382 @@
-# LocalAssist ? Offline AI Assistant with Multi-Model Benchmarking
+# LocalAssist — Offline AI Assistant with Multi-Model Benchmarking
 
-LocalAssist is a local-first Python application that lets you upload study documents (PDF, TXT, DOCX), ask questions about them using local Ollama models, and benchmark three configured small models with the same fixed dataset and transparent, saved metrics.
+**A local-first AI assistant built with Python, Streamlit, and Ollama, featuring document-based question answering, structured AI responses, and multi-model performance benchmarking.**
 
-## Table of Contents
+---
 
-- [Project Title and Introduction](#project-title-and-introduction)
-- [What I Built](#what-i-built)
-- [Technology Stack](#technology-stack)
-- [Architecture Diagram](#architecture-diagram)
-- [Project Structure](#project-structure)
-- [Benchmarking Methodology](#benchmarking-methodology)
-- [Actual Benchmark Results](#actual-benchmark-results)
-- [What the Results Show](#what-the-results-show)
-- [Important Measurement Notes and Limitations](#important-measurement-notes-and-limitations)
-- [Installation and Setup](#installation-and-setup)
-- [Running the Application](#running-the-application)
-- [Running Tests](#running-tests)
-- [Future Improvements](#future-improvements)
-- [Conclusion](#conclusion)
+## 1. Project Overview
 
-## Project Title and Introduction
+LocalAssist is an offline AI assistant that allows users to interact with locally running Large Language Models (LLMs) through Ollama.
 
-**LocalAssist** is an offline AI assistant and multi-model benchmarking project built with Python, Streamlit, and Ollama.
+Users can upload study documents, ask questions about their content, select different local models, and compare model performance through a benchmarking system.
 
-Offline AI assistants are useful when you want AI help on your own machine without sending prompts or document content to external AI APIs. This can be helpful for privacy-sensitive study notes, local experimentation, low-connectivity environments, and cost control. LocalAssist runs model inference locally through Ollama (`http://127.0.0.1:11434` by default) instead of using external AI APIs.
+Unlike applications that depend on external AI APIs, LocalAssist processes prompts and extracted document content through a locally running Ollama instance.
 
-Because prompts and extracted document text are processed by the local Ollama runtime in this project setup, LocalAssist supports local-data processing advantages. This does **not** make absolute security guarantees: your machine, OS, local services, logs, and configuration still affect overall security.
+### Why LocalAssist?
 
-## What I Built
+- **Privacy-focused:** Document content and prompts are processed locally through Ollama.
+- **Offline inference:** No external AI API is required for model inference.
+- **Model comparison:** Evaluate three local models using the same benchmark dataset.
+- **Structured responses:** Validate AI-generated outputs using Pydantic.
+- **Performance analysis:** Compare response time, generation speed, memory measurements, reliability, and heuristic quality.
 
-The current project (as implemented in this repository) includes:
+> Local processing does not guarantee complete security. Overall security also depends on the operating system, local services, machine configuration, and application environment.
 
-- **Offline AI assistant using Ollama** (local model inference through Ollama's HTTP API).
-- **PDF, DOCX, and TXT document upload and text extraction** (local extraction).
-- **Basic document-based question answering** by passing extracted document text as context to the selected local model.
-- **Multiple local model selection** (configured model list) for chat/testing.
-- **Structured output using Pydantic** (`answer`, `summary`, `confidence`, `reasoning_summary`).
-- **Response validation and retry handling** for malformed JSON / invalid structured outputs (with controlled retry limits).
-- **Multi-model benchmarking** across three local Ollama models using a fixed 40-question dataset.
-- **Performance and answer-quality comparison** with saved metrics and a dashboard.
-- **Downloadable benchmark reports** (saved run artifacts include JSON and CSV files).
-- **Streamlit user interface** with seven pages.
+---
 
-The three configured benchmark models are:
+## 2. Key Features
 
-- `llama3.2:1b`
-- `gemma3:1b`
-- `qwen2.5:1.5b`
+### AI Assistant
+- Local AI inference using Ollama.
+- Interactive Streamlit chat interface.
+- Selection between configured local models.
+- Structured responses using Pydantic.
+- Response validation and controlled retry handling.
 
-## Technology Stack
+### Document Processing
+- Upload PDF, DOCX, and TXT documents.
+- Extract document text locally.
+- Ask questions using extracted document content as context.
+- Keep document context available during the application session.
 
-Technologies used by the current project (versions shown where pinned/ranged in `requirements.txt`):
+### Multi-Model Benchmarking
+- Compare three local Ollama models.
+- Use a fixed dataset of 40 questions.
+- Evaluate six question categories.
+- Execute benchmarks sequentially.
+- Measure response time and tokens per second.
+- Collect process and system memory measurements.
+- Track successful responses, failures, retries, and structured-output validity.
+- Calculate heuristic answer-quality scores.
 
-| Technology | Role in LocalAssist | Version (from `requirements.txt` / project) |
-|---|---|---|
-| Python | Core application language | 3.13.x (project target, per requirements comment) |
-| Streamlit | Web UI / multi-page app | `streamlit>=1.41,<2` |
-| Ollama | Local LLM runtime / inference API | Local runtime (API via `http://127.0.0.1:11434`) |
-| Pydantic | Structured output schema/validation | `pydantic>=2.10,<3` |
-| Pytest | Automated tests | `pytest>=8.3,<9` |
-| Requests | HTTP client for Ollama API | `requests>=2.32,<3` |
-| python-dotenv | `.env` loading / config support | `python-dotenv>=1.0,<2` |
-| PyMuPDF (`pymupdf`) | PDF text extraction | `pymupdf>=1.25,<2` |
-| python-docx | DOCX text extraction | `python-docx>=1.1,<2` |
-| psutil | Process/system memory metrics | `psutil>=6.1,<7` |
-| Pandas | Benchmark data handling/report tables | `pandas>=2.2,<3` |
-| Plotly | Benchmark charts in dashboard | `plotly>=6.0,<7` |
+### Reports and Visualization
+- Save benchmark results in JSON and CSV formats.
+- Compare model performance through a dashboard.
+- View benchmark metrics and recommendations.
+- Inspect saved benchmark runs.
 
-## Architecture Diagram
+---
+
+## 3. Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python 3.13.x | Core programming language |
+| Streamlit | Web application interface |
+| Ollama | Local LLM runtime |
+| Pydantic | Structured output and validation |
+| Requests | Ollama HTTP communication |
+| Pytest | Automated testing |
+| PyMuPDF | PDF text extraction |
+| python-docx | DOCX text extraction |
+| python-dotenv | Environment configuration |
+| psutil | Memory measurements |
+| Pandas | Benchmark data processing |
+| Plotly | Dashboard visualizations |
+
+---
+
+## 4. Architecture
+
+LocalAssist follows a modular architecture that separates the user interface, AI engine, document processing, benchmarking, and utility components.
 
 ```mermaid
-flowchart LR
-    U[User] --> ST[Streamlit Interface\napp.py]
-    ST --> NAV[Application Pages\npages/1-7]
+flowchart TD
+    U[User] --> UI[Streamlit Application]
 
-    NAV --> P2[Document Upload\npages/2_Upload_Documents.py]
-    NAV --> P3[AI Chat\npages/3_AI_Chat.py]
-    NAV --> P4[Model Selection\npages/4_Model_Selection.py]
-    NAV --> P5[Benchmarking\npages/5_Benchmarking.py]
-    NAV --> P6[Comparison Dashboard\npages/6_Comparison_Dashboard.py]
-    NAV --> P7[Settings\npages/7_Settings.py]
+    UI --> DOC[Document Processing]
+    UI --> CHAT[AI Chat]
+    UI --> MODEL[Model Selection]
+    UI --> BENCH[Benchmarking]
+    UI --> DASH[Comparison Dashboard]
+    UI --> SETTINGS[Settings]
 
-    subgraph CORE[Core Modules]
-      CFG[config/settings.py]
-      AI[src/ai/ollama_client.py\nsrc/ai/schemas.py]
-      DOC[src/documents/extractor.py]
-      BM[src/benchmark/*\ndataset, runner, scoring,\nmetrics, storage, recommendation, report]
-      UTL[src/utils/*\nlogging, json, exceptions, text]
-    end
+    DOC --> EXTRACT[PDF / DOCX / TXT Extraction]
+    EXTRACT --> CONTEXT[Extracted Document Context]
 
-    P2 --> DOC
-    P3 --> AI
-    P3 --> DOC
-    P4 --> AI
-    P5 --> BM
-    P6 --> BM
-    P7 --> CFG
-    P7 --> AI
+    CHAT --> OLLAMA[Local Ollama Server]
+    CONTEXT --> CHAT
+    MODEL --> OLLAMA
 
-    DOC --> CTX[Extracted document text\n(in-memory session context)]
-    CTX --> P3
+    OLLAMA --> LLM[Local Language Models]
+    LLM --> STRUCT[Pydantic Validation]
+    STRUCT --> RETRY[Controlled Retry Handling]
+    RETRY --> CHAT
 
-    subgraph WF1[Assistant Workflow]
-      A1[Upload PDF/DOCX/TXT] --> A2[Local text extraction\nPyMuPDF / python-docx / text read]
-      A2 --> A3[User asks question]
-      A3 --> A4[Select local Ollama model]
-      A4 --> A5[Local inference via Ollama API\nno external AI APIs]
-      A5 --> A6[Pydantic structured output\nanswer/summary/confidence/reasoning_summary]
-      A6 --> A7[Validation + controlled retries]
-      A7 --> A8[Response shown in Streamlit chat]
-    end
+    BENCH --> DATASET[Fixed 40-Question Dataset]
+    DATASET --> RUNNER[Sequential Benchmark Runner]
+    RUNNER --> OLLAMA
+    RUNNER --> METRICS[Performance and Quality Metrics]
+    METRICS --> STORAGE[JSON / CSV Result Storage]
+    STORAGE --> DASH
 
-    subgraph WF2[Benchmark Workflow]
-      B1[Fixed dataset\n40 questions, 6 categories] --> B2[Three configured Ollama models]
-      B2 --> B3[Sequential execution\nwarm-up / measured runs / cooldown / unload]
-      B3 --> B4[Collect responses + validation status]
-      B4 --> B5[Measure performance\nresponse time, tokens/sec, RSS/system memory]
-      B4 --> B6[Heuristic quality scoring\nauto_heuristic_v1]
-      B5 --> B7[Save run artifacts\nJSON + CSV in data/benchmark_results/]
-      B6 --> B7
-      B7 --> B8[Comparison dashboard + recommendation view]
-    end
-
-    A4 -. uses .-> AI
-    A5 -. local HTTP .-> OLLAMA[Local Ollama Server]
-    B3 -. local HTTP .-> OLLAMA
-    OLLAMA --> MODELS[llama3.2:1b\ngemma3:1b\nqwen2.5:1.5b]
+    SETTINGS --> CONFIG[Application Configuration]
 ```
 
-## Project Structure
+### Assistant Workflow
 
-Current project structure (key files/folders; runtime caches/logs and local virtual environment contents omitted for readability):
+1. Upload a PDF, DOCX, or TXT document.
+2. Extract its text locally.
+3. Open the AI Chat page.
+4. Select a local Ollama model.
+5. Ask questions about the document.
+6. Send the extracted text as context to the model.
+7. Validate the structured response using Pydantic.
+8. Display the response in the Streamlit interface.
+
+### Benchmarking Workflow
+
+1. Load the fixed benchmark dataset.
+2. Select the three configured models.
+3. Execute benchmark runs sequentially.
+4. Collect model responses.
+5. Measure performance and memory metrics.
+6. Validate structured outputs.
+7. Calculate heuristic quality scores.
+8. Save results in JSON and CSV formats.
+9. Display comparisons in the dashboard.
+
+---
+
+## 5. Project Structure
 
 ```text
 LocalAssist/
-??? app.py
-??? README.md
-??? ARCHITECTURE.md
-??? DECISIONS.md
-??? requirements.txt
-??? .env.example
-??? .gitignore
-??? config/
-?   ??? settings.py
-??? pages/
-?   ??? 1_Home.py
-?   ??? 2_Upload_Documents.py
-?   ??? 3_AI_Chat.py
-?   ??? 4_Model_Selection.py
-?   ??? 5_Benchmarking.py
-?   ??? 6_Comparison_Dashboard.py
-?   ??? 7_Settings.py
-??? scripts/
-?   ??? run_benchmark.py
-??? src/
-?   ??? ai/
-?   ?   ??? ollama_client.py
-?   ?   ??? schemas.py
-?   ??? benchmark/
-?   ?   ??? dataset.py
-?   ?   ??? metrics.py
-?   ?   ??? recommendation.py
-?   ?   ??? report.py
-?   ?   ??? runner.py
-?   ?   ??? scoring.py
-?   ?   ??? storage.py
-?   ??? documents/
-?   ?   ??? extractor.py
-?   ??? ui/
-?   ?   ??? __init__.py
-?   ??? utils/
-?       ??? exceptions.py
-?       ??? json_utils.py
-?       ??? logging_config.py
-?       ??? text.py
-??? data/
-?   ??? benchmark/
-?   ?   ??? questions.json
-?   ??? benchmark_results/
-?   ?   ??? run_20261215_143520/   (actual saved benchmark run)
-?   ??? uploads/                    (local uploaded/saved document copies)
-??? tests/
-    ??? test_benchmark_dataset.py
-    ??? test_benchmark_runner.py
-    ??? test_benchmark_scoring.py
-    ??? test_benchmark_storage.py
-    ??? test_config.py
-    ??? test_extractor.py
-    ??? test_json_utils.py
-    ??? test_ollama_client.py
-    ??? test_schemas.py
+│
+├── app.py
+├── README.md
+├── ARCHITECTURE.md
+├── DECISIONS.md
+├── requirements.txt
+├── .env.example
+├── .gitignore
+│
+├── config/
+│   ├── __init__.py
+│   └── settings.py
+│
+├── pages/
+│   ├── 1_Home.py
+│   ├── 2_Upload_Documents.py
+│   ├── 3_AI_Chat.py
+│   ├── 4_Model_Selection.py
+│   ├── 5_Benchmarking.py
+│   ├── 6_Comparison_Dashboard.py
+│   └── 7_Settings.py
+│
+├── scripts/
+│   └── run_benchmark.py
+│
+├── src/
+│   ├── ai/
+│   │   ├── __init__.py
+│   │   ├── ollama_client.py
+│   │   └── schemas.py
+│   │
+│   ├── benchmark/
+│   │   ├── __init__.py
+│   │   ├── dataset.py
+│   │   ├── metrics.py
+│   │   ├── recommendation.py
+│   │   ├── report.py
+│   │   ├── runner.py
+│   │   ├── scoring.py
+│   │   └── storage.py
+│   │
+│   ├── documents/
+│   │   ├── __init__.py
+│   │   └── extractor.py
+│   │
+│   ├── ui/
+│   │   └── __init__.py
+│   │
+│   └── utils/
+│       ├── __init__.py
+│       ├── exceptions.py
+│       ├── json_utils.py
+│       ├── logging_config.py
+│       └── text.py
+│
+└── tests/
+    ├── __init__.py
+    ├── test_benchmark_dataset.py
+    ├── test_benchmark_recommendation.py
+    ├── test_benchmark_runner.py
+    ├── test_benchmark_scoring.py
+    ├── test_benchmark_storage.py
+    ├── test_config.py
+    ├── test_extractor.py
+    ├── test_json_utils.py
+    ├── test_ollama_client.py
+    └── test_schemas.py
 ```
 
-## Benchmarking Methodology
+*Runtime data, benchmark artifacts, local model caches, and the virtual environment are excluded from this source-code overview.*
 
-The benchmarking implementation uses a fixed local dataset and a sequential execution flow (no parallel model runs).
+---
 
-- **Dataset:** `data/benchmark/questions.json`
-- **Fixed question count:** 40 questions
-- **Question categories (6):** factual (7), conceptual (7), reasoning (7), summarization (7), explanation (6), extraction (6)
-- **Models compared (3):** `llama3.2:1b`, `gemma3:1b`, `qwen2.5:1.5b`
-- **Execution mode:** sequential (one model at a time), with configurable warm-up/measured runs, cooldown, and model unload (`keep_alive=0`)
-- **Total measured records in the saved run:** 120 model-question records (40 questions ? 3 models ? 1 measured run)
+## 6. Models Compared
 
-Metrics and checks recorded by the benchmark runner include:
+The benchmarking system currently evaluates three configured Ollama models:
 
-- **Response time** (wall-clock generation time per measured question)
-- **Tokens per second** (from Ollama eval metrics when available; fallback logic exists in code)
-- **Memory measurements** (process RSS baseline/peak/delta and system memory baseline/peak; sampled during generation)
-- **Structured-output validation** (JSON/schema validation via Pydantic)
-- **Retry and failure tracking** (retry counts, success/failure counts, validation rate)
-- **Heuristic answer-quality scoring** (0-5 dimensions for correctness, relevance, completeness; overall average)
+| Model | Model Size |
+|---|---:|
+| `llama3.2:1b` | 1B |
+| `gemma3:1b` | 1B |
+| `qwen2.5:1.5b` | 1.5B |
 
-Quality scoring uses the project?s `auto_heuristic_v1` method (reference keywords/token-overlap heuristic). It is **not** a human evaluation and **not** a ground-truth factuality score.
+All three models are evaluated using the same fixed dataset and sequential execution workflow.
 
-## Actual Benchmark Results
+---
 
-**Actual saved run:** `run_20261215_143520`  
-**Artifacts:** `data/benchmark_results/run_20261215_143520/` (`summary.json`, `model_summaries.json`, `records.json`, `records.csv`, `model_summaries.csv`)  
-**Run settings (from saved summary):** `warmup_runs=1`, `measured_runs=1`, `max_retries=1`, `cooldown_seconds=5`, `temperature=0.2`, `num_predict=512`, `keep_alive=0`
+## 7. Benchmarking Methodology
+
+### Dataset
+
+| Category | Number of Questions |
+|---|---:|
+| Factual | 7 |
+| Conceptual | 7 |
+| Reasoning | 7 |
+| Summarization | 7 |
+| Explanation | 6 |
+| Extraction | 6 |
+| **Total** | **40** |
+
+### Execution Configuration
+
+- Dataset: `data/benchmark/questions.json`
+- Models: 3
+- Questions: 40
+- Execution: Sequential
+- Warm-up runs: 1
+- Measured runs: 1
+- Cooldown: 5 seconds
+- Maximum retries: 1
+- Temperature: 0.2
+- Maximum generated tokens: 512
+- Model unload setting: `keep_alive=0`
+
+The saved benchmark run contains **120 model-question records** (40 questions × 3 models × 1 measured run).
+
+### Metrics Evaluated
+
+| Metric | Description |
+|---|---|
+| Response Time | Average time taken to generate a response |
+| Tokens per Second | Average generation speed |
+| Process RSS | Python process memory measurements |
+| System Memory | Overall system memory measurements |
+| Quality Score | Automatic heuristic score out of 5 |
+| Structured Validity | Percentage of responses passing schema validation |
+| Success Rate | Number of successful responses |
+| Failure Count | Number of unsuccessful responses |
+| Retry Count | Number of retries performed |
+
+---
+
+## 8. Actual Benchmark Results
+
+**Saved benchmark run:** `run_20261215_143520`
+
+The following results are taken from the actual saved benchmark artifacts.
 
 | Metric | llama3.2:1b | gemma3:1b | qwen2.5:1.5b |
 |---|---:|---:|---:|
-| Average response time (seconds) | 13.9420 | 7.1160 | 7.0471 |
-| Average tokens/second | 20.5643 | 28.4338 | 26.6449 |
-| Peak process RSS (MB) | 47.12 | 47.25 | 47.45 |
-| Average process RSS delta (MB) | 0.06 | 0.04 | 0.05 |
-| Maximum process RSS delta (MB) | 0.24 | 0.07 | 0.07 |
-| Peak system memory used (MB) | 11213.65 | 10876.83 | 10039.25 |
-| Heuristic quality score (/5) | 1.225 | 2.234 | 2.842 |
-| Structured output valid (%) | 55% | 100% | 100% |
-| Successful responses | 22 | 40 | 40 |
-| Failed responses | 18 | 0 | 0 |
-| Total retries | 21 | 0 | 0 |
+| Average Response Time (s) | 13.9420 | 7.1160 | 7.0471 |
+| Average Tokens/sec | 20.5643 | 28.4338 | 26.6449 |
+| Peak Process RSS (MB) | 47.12 | 47.25 | 47.45 |
+| Average Process RSS Delta (MB) | 0.06 | 0.04 | 0.05 |
+| Maximum Process RSS Delta (MB) | 0.24 | 0.07 | 0.07 |
+| Peak System Memory Used (MB) | 11213.65 | 10876.83 | 10039.25 |
+| Heuristic Quality Score (/5) | 1.225 | 2.234 | 2.842 |
+| Structured Output Validity | 55% | 100% | 100% |
+| Successful Responses | 22 | 40 | 40 |
+| Failed Responses | 18 | 0 | 0 |
+| Total Retries | 21 | 0 | 0 |
 
-**Best observed results in this run (measured, not universal):**
-- Fastest average response: **qwen2.5:1.5b** (7.0471 seconds)
-- Highest average tokens/second: **gemma3:1b** (28.4338)
-- Highest heuristic quality score: **qwen2.5:1.5b** (2.842/5)
-- Best structured-output reliability in this run: **gemma3:1b** and **qwen2.5:1.5b** (100%)
+### Benchmark Highlights
 
-No single model is claimed to be universally best. The results show tradeoffs and model behavior for this specific run and setup.
+| Category | Best Observed Model | Result |
+|---|---|---|
+| Fastest Average Response | Qwen2.5:1.5b | 7.0471 seconds |
+| Highest Generation Speed | Gemma3:1b | 28.4338 tokens/sec |
+| Highest Heuristic Quality | Qwen2.5:1.5b | 2.842/5 |
+| Structured Output Reliability | Gemma3:1b and Qwen2.5:1.5b | 100% |
 
-## What the Results Show
+### What Do These Results Show?
 
-From the saved `run_20261215_143520` results:
+- **Qwen2.5:1.5b** achieved the lowest average response time and highest heuristic quality score in this run.
+- **Gemma3:1b** achieved the highest average generation speed.
+- Both Gemma3:1b and Qwen2.5:1.5b achieved 100% structured-output validity.
+- **Llama3.2:1b** had more failed responses and required more retries in this particular run.
 
-- **Gemma3:1b** achieved the highest average generation speed (28.4338 tokens/second).
-- **Qwen2.5:1.5b** achieved the highest heuristic quality score (2.842/5) and the lowest average response time (7.0471 seconds).
-- **Gemma3:1b and Qwen2.5:1.5b** both achieved 100% structured-output validity in this run.
-- **Llama3.2:1b** had more failed responses (18) and required retries (21 total), with 55% structured-output validity.
+These results demonstrate that model performance involves trade-offs between speed, response quality, and reliability.
 
-What this project achieved (based on actual implementation and saved artifacts):
+No model is claimed to be universally best.
 
-- Built a working local AI assistant with document upload and basic document-based Q&A.
-- Successfully tested three local models using the same fixed benchmark dataset.
-- Collected 120 benchmark records (40 questions ? 3 models).
-- Measured speed, memory, structured-output validation, retries, failures, and heuristic quality.
-- Created a comparison mechanism (saved reports + dashboard/recommendation logic) to help choose a model based on measured behavior.
+---
 
-This README does **not** claim a measured improvement over a previous baseline because no comparable baseline measurement is established.
+## 9. Measurement Notes and Limitations
 
-## Important Measurement Notes and Limitations
+Benchmark results should be interpreted within the context of the test environment.
 
-- **Heuristic quality scoring (`auto_heuristic_v1`)** is automatic (reference keywords/token overlap). It is not human evaluation and not ground truth.
-- **Process RSS** is a Python-process memory proxy (`psutil` RSS for the running process), not total model memory consumption.
-- **System memory usage** is reported separately and should not be attributed exclusively to the model (Ollama runs as a separate local process/service).
-- **`model_load_time_seconds` was recorded as 0.0** in this saved run due to an earlier benchmark runner issue. The issue was documented, and a code fix exists for future runs (see project notes in `README` history / `ARCHITECTURE.md` notes). This does not change the other per-question metrics recorded in the run artifacts.
-- **Scope of results:** these measurements represent this particular machine, configuration, dataset, and run settings. They are not universal model rankings.
+- **Heuristic quality:** The `auto_heuristic_v1` scoring method uses reference keywords and token overlap. It is not human evaluation or a ground-truth factuality measurement.
+- **Process memory:** RSS measures the Python process and does not represent total Ollama model memory.
+- **System memory:** System memory measurements include other processes and cannot be attributed exclusively to Ollama.
+- **Model load time:** `model_load_time_seconds` was recorded as `0.0` in this saved run because of an earlier benchmark runner issue. A code fix exists for future runs.
+- **Test environment:** Results depend on the machine, operating system, model versions, dataset, and benchmark configuration.
+- **Run count:** Each question was measured once per model in this saved run. Additional runs would help assess consistency.
 
-## Installation and Setup
+---
 
-The steps below are written for **Windows PowerShell** and match the current project configuration.
+## 10. Installation and Setup
 
-### 1. Prerequisites
+### Prerequisites
 
-- Python 3.13.x (project target)
+- Windows 10/11
+- Python 3.13.x
 - Ollama installed locally
-- Enough disk space for local models and benchmark artifacts
-- Recommended: 16 GB RAM (benchmarking runs models sequentially)
+- Sufficient disk space for models and benchmark data
+- Recommended RAM: 16 GB
 
-### 2. Open the project directory
-
-```powershell
-cd D:\LocalAssist
-```
-
-### 3. Create or activate a virtual environment
-
-If you already have the project `.venv` (this workspace does), activate it:
+### Step 1: Clone the Repository
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+cd LocalAssist
 ```
 
-If you need to create one:
+### Step 2: Create a Virtual Environment
 
 ```powershell
 py -3.13 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
 ```
 
-### 4. Install dependencies
+### Step 3: Activate the Environment
 
 ```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+### Step 4: Install Dependencies
+
+```powershell
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 5. (Optional) Create a local `.env`
-
-The app works with safe defaults from `config/settings.py`. If you want to override settings, copy the example file and edit it:
+### Step 5: Configure Environment Variables (Optional)
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-### 6. Start Ollama and pull the configured models
+The application can use default configuration values without a custom `.env` file.
 
-Make sure the Ollama service is running, then pull the three configured models:
+### Step 6: Download the Ollama Models
+
+Make sure Ollama is installed and running.
 
 ```powershell
 ollama pull llama3.2:1b
@@ -326,55 +384,96 @@ ollama pull gemma3:1b
 ollama pull qwen2.5:1.5b
 ```
 
-Verify installed models:
+Verify the installed models:
 
 ```powershell
 ollama list
 ```
 
-## Running the Application
+---
 
-Start the Streamlit app from the project root:
+## 11. Running the Application
+
+From the project root, activate the virtual environment and run:
 
 ```powershell
-cd D:\LocalAssist
-.\.venv\Scripts\Activate.ps1
 streamlit run app.py
 ```
 
-Streamlit will open in your browser (default: `http://localhost:8501`).
+The application will be available at:
 
-### Navigate the 7 application pages
+`http://localhost:8501`
 
-1. **Home Dashboard** (`pages/1_Home.py`) ? project status and local environment summary.
-2. **Document Upload** (`pages/2_Upload_Documents.py`) ? upload PDF/DOCX/TXT files and extract text locally.
-3. **AI Chat** (`pages/3_AI_Chat.py`) ? ask questions using a selected local Ollama model; optionally include extracted document text as context.
-4. **Model Selection** (`pages/4_Model_Selection.py`) ? view configured/installed models and select the active model.
-5. **Model Benchmarking** (`pages/5_Benchmarking.py`) ? run/configure benchmark execution and inspect benchmark progress/results.
-6. **Comparison Dashboard** (`pages/6_Comparison_Dashboard.py`) ? compare saved benchmark runs, metrics, charts, and recommendation output.
-7. **Settings** (`pages/7_Settings.py`) ? view local configuration and diagnostics.
+### Application Pages
 
-## Running Tests
+| Page | Functionality |
+|---|---|
+| Home Dashboard | Application overview and environment status |
+| Document Upload | Upload and extract PDF, DOCX, and TXT documents |
+| AI Chat | Ask questions using local Ollama models |
+| Model Selection | View and select configured models |
+| Benchmarking | Configure and execute model benchmarks |
+| Comparison Dashboard | Compare saved benchmark results |
+| Settings | View application configuration and diagnostics |
 
-Run the automated test suite from the project root:
+---
+
+## 12. Running Tests
+
+Run the automated test suite:
 
 ```powershell
 python -m pytest -q
 ```
 
-Latest verified result in this workspace: **`43 passed`**.
+**Latest verified result: 43 tests passed.**
 
-## Future Improvements
+The tests cover configuration, document extraction, Ollama communication, structured output, benchmarking, scoring, and result storage.
 
-- Improve answer-quality evaluation with human-reviewed test cases.
-- Expand benchmark datasets (more questions/categories and harder prompts).
-- Add more local models for comparison.
-- Improve memory measurement accuracy (including clearer attribution of Ollama/server-side memory where feasible).
-- Add more detailed benchmark visualizations and export options.
+---
 
-## Conclusion
+## 13. Future Improvements
 
-LocalAssist demonstrates a practical local-first AI assistant workflow: document upload and extraction, local question answering with Ollama, structured/validated model outputs, and a reproducible multi-model benchmarking pipeline. The saved benchmark run (`run_20261215_143520`) provides concrete evidence of how the three configured models behaved on this machine across speed, memory, reliability, and heuristic quality metrics.
-#   L o c a l A s s i s t  
- #   L o c a l A s s i s t  
- 
+Potential future enhancements include:
+
+- Expand the benchmark dataset with more questions and categories.
+- Introduce human-reviewed answer-quality evaluation.
+- Evaluate additional local Ollama models.
+- Improve memory measurement and Ollama process attribution.
+- Add more detailed benchmarking visualizations.
+- Improve benchmark reproducibility through repeated measured runs.
+
+---
+
+## 14. Key Learning Outcomes
+
+Building LocalAssist provided practical experience with:
+
+- Running and integrating local LLMs using Ollama.
+- Building multi-page Python applications with Streamlit.
+- Processing PDF, DOCX, and TXT documents.
+- Designing structured AI outputs using Pydantic.
+- Implementing response validation and retry handling.
+- Designing repeatable multi-model benchmarking workflows.
+- Collecting performance and memory measurements.
+- Saving and comparing benchmark results.
+- Writing automated tests for an AI application.
+
+---
+
+## 15. Conclusion
+
+LocalAssist demonstrates how to build a practical offline AI assistant using locally hosted language models.
+
+It combines document processing, local question answering, structured response validation, and multi-model benchmarking into one modular Python application.
+
+The saved benchmark results provide a practical comparison of three small Ollama models across response speed, memory measurements, structured-output reliability, and heuristic quality.
+
+**The primary goal of LocalAssist is to demonstrate practical skills in local AI development, LLM integration, and model performance evaluation.**
+
+---
+
+**Project:** LocalAssist — Offline AI Assistant with Multi-Model Benchmarking  
+**Built with:** Python · Streamlit · Ollama · Pydantic  
+**Inference:** Local Ollama models  
+**Testing:** Pytest (43 passed)
