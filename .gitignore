@@ -1,0 +1,35 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+
+# Local secrets and machine-specific config
+.env
+.env.*
+!.env.example
+
+# Local runtime data (documents, logs, vector DB, benchmark runs)
+data/
+
+# Local model caches (do not commit downloaded model weights)
+.cache/
+models_cache/
+
+# IDE / OS
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Streamlit local state
+.streamlit/secrets.toml

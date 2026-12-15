@@ -1,0 +1,1 @@
+"""LocalAssist source package."""

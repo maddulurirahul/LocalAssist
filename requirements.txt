@@ -1,0 +1,22 @@
+# LocalAssist - Offline AI Assistant & Multi-Model Benchmarking System
+# Python 3.13.x / Windows 10-11 / CPU-friendly defaults.
+
+# Web UI
+streamlit>=1.41,<2
+
+# Configuration, validation and structured LLM output
+pydantic>=2.10,<3
+python-dotenv>=1.0,<2
+requests>=2.32,<3
+
+# Local document processing
+pymupdf>=1.25,<2
+python-docx>=1.1,<2
+
+# Benchmarking, metrics and charts
+psutil>=6.1,<7
+pandas>=2.2,<3
+plotly>=6.0,<7
+
+# Tests
+pytest>=8.3,<9
